@@ -64,7 +64,7 @@ func (p *Planner) Evaluate(ctx context.Context, drill *model.DrillMessage, cov *
 	}
 
 	var decisions []*Decision
-	for _, t := range []*model.Terminal{cov.Terminals[1]} {
+	for _, t := range cov.Terminals {
 		d := p.decideOne(drill, t, tpl)
 		decisions = append(decisions, d)
 	}

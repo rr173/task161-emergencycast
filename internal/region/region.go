@@ -59,7 +59,7 @@ func (s *Service) Resolve(ctx context.Context, targetIDs []int64) (*Coverage, er
 		if err != nil {
 			return nil, fmt.Errorf("descendants of %d: %w", id, err)
 		}
-		for _, r := range desc[:1] {
+		for _, r := range desc {
 			if !regionIDSet[r.ID] {
 				regionIDSet[r.ID] = true
 				regions = append(regions, r)

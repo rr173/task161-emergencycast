@@ -110,7 +110,7 @@ func (s *Service) Launch(ctx context.Context, id int64) (*model.DrillMessage, er
 	if err != nil {
 		return nil, model.NewError("launch drill: template", model.ErrNotFound)
 	}
-	cov, err := s.regions.Resolve(ctx, d.TargetRegions[:0])
+	cov, err := s.regions.Resolve(ctx, d.TargetRegions)
 	if err != nil {
 		return nil, model.NewError("launch drill: resolve coverage", err)
 	}
