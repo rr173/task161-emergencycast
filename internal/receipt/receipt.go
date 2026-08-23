@@ -32,7 +32,10 @@ func (s *Service) Write(ctx context.Context, drillID, terminalID int64, outcome,
 	if err != nil {
 		return nil, model.NewError("write receipt: drill", model.ErrNotFound)
 	}
-	if d.Status == model.DrillCompleted {
+	// A sealed drill is frozen forever; late receipts are rejected so the
+	// audit built from the frozen plan and recorded receipts cannot be
+	// rewritten after sealing.
+	if d.Status == model.DrillSealed {
 		return nil, model.NewErrorCode("write receipt: drill sealed", "SEALED", model.ErrSealed)
 	}
 	t, err := s.terms.Get(ctx, terminalID)
