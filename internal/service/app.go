@@ -43,7 +43,7 @@ func New(st *store.Store) *App {
 	plannerSvc := planner.NewPlanner(regionSvc, termSvc)
 	drillSvc := drill.NewService(st, drills, routes, recs, reviews, regionSvc, tplSvc, plannerSvc)
 	receiptSvc := receipt.NewService(recs, drills, routes, termSvc)
-	reviewSvc := review.NewService(reviews, drills, routes, receiptSvc)
+	reviewSvc := review.NewService(reviews, drills, routes, regions, receiptSvc)
 
 	return &App{
 		Store:    st,
@@ -61,19 +61,18 @@ func New(st *store.Store) *App {
 // persisted entities. It is called at startup so misconfigured databases fail
 // fast before the HTTP server starts.
 func (a *App) Recover(ctx context.Context) (map[string]int, error) {
-	regions, err := a.Store.DB().QueryContext(ctx, "SELECT COUNT(*) FROM regions")
-	if err != nil {
-		return nil, err
-	}
-	defer regions.Close()
 	var regionCount int
-	if regions.Next() {
-		_ = regions.Scan(&regionCount)
+	if err := a.Store.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM regions").Scan(&regionCount); err != nil {
+		return nil, err
 	}
 
 	var terminalCount, drillCount int
-	_ = a.Store.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM terminals").Scan(&terminalCount)
-	_ = a.Store.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM drills").Scan(&drillCount)
+	if err := a.Store.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM terminals").Scan(&terminalCount); err != nil {
+		return nil, err
+	}
+	if err := a.Store.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM drills").Scan(&drillCount); err != nil {
+		return nil, err
+	}
 
 	return map[string]int{
 		"regions":   regionCount,
