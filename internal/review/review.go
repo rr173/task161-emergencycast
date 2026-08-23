@@ -93,8 +93,10 @@ func (s *Service) failedRegionCodes(ctx context.Context, drillID int64, decision
 		if err != nil {
 			return nil, err
 		}
-		codes[dec.TerminalCode] = true
-		_ = region
+		// Attribute the failure to the region held by the frozen route
+		// decision, not the terminal — a review stays bound to the
+		// launch-time coverage even if terminals are later moved.
+		codes[region.Code] = true
 	}
 	var out []string
 	for c := range codes {
