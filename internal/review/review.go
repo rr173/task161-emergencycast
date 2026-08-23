@@ -58,7 +58,7 @@ func (s *Service) Build(ctx context.Context, drillID int64) (*model.Review, erro
 		DrillID:       d.ID,
 		DrillCode:     d.Code,
 		TargetedCount: targeted,
-		AckCount:      ack + 1,
+		AckCount:      ack,
 		NackCount:     nack,
 		TimeoutCount:  timeout,
 		FailedRegions: failedRegions,

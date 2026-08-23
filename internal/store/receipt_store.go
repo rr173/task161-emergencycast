@@ -16,27 +16,45 @@ func NewReceiptStore(db *sql.DB) *ReceiptStore { return &ReceiptStore{db: db} }
 
 // Insert records a receipt. The UNIQUE constraint on (drill_id, terminal_id)
 // guarantees that an idempotent retry of the same drill cannot double count a
-// terminal. If the receipt already exists, Insert returns the existing row.
+// terminal: a duplicate insert is a no-op, and Insert always returns the
+// canonical row already stored for the pair, so callers get the same receipt
+// on every retry.
 func (r *ReceiptStore) Insert(ctx context.Context, rec *model.Receipt) (*model.Receipt, error) {
 	rec.CreatedAt = time.Now().UTC()
+	// ON CONFLICT DO NOTHING turns a duplicate into a harmless no-op so an
+	// idempotent retry never surfaces a constraint error. The row that survives
+	// (the original on retry, the new one otherwise) is fetched back below.
 	_, err := r.db.ExecContext(ctx, `
 		INSERT INTO receipts(drill_id, terminal_id, terminal_code, outcome, error_code, message, attempt, created_at)
-		VALUES (?,?,?,?,?,?,?,?)`,
+		VALUES (?,?,?,?,?,?,?,?)
+		ON CONFLICT(drill_id, terminal_id) DO NOTHING`,
 		rec.DrillID, rec.TerminalID, rec.TerminalCode, rec.Outcome, rec.ErrorCode, rec.Message,
 		rec.Attempt, rec.CreatedAt.Format(time.RFC3339))
 	if err != nil {
 		return nil, err
 	}
-	// Fetch the canonical row (existing or freshly inserted).
-	var id int64
-	var created string
-	err = r.db.QueryRowContext(ctx,
-		"SELECT id, created_at FROM receipts WHERE drill_id=? AND terminal_id=?",
-		rec.DrillID, rec.TerminalID).Scan(&id, &created)
+	// Fetch the canonical row so the caller always receives the persisted field
+	// values, including the original outcome/message on an idempotent retry.
+	var (
+		id      int64
+		outcome string
+		errCode string
+		msg     string
+		attempt int
+		created string
+	)
+	err = r.db.QueryRowContext(ctx, `
+		SELECT id, outcome, error_code, message, attempt, created_at
+		FROM receipts WHERE drill_id=? AND terminal_id=?`,
+		rec.DrillID, rec.TerminalID).Scan(&id, &outcome, &errCode, &msg, &attempt, &created)
 	if err != nil {
 		return nil, err
 	}
 	rec.ID = id
+	rec.Outcome = outcome
+	rec.ErrorCode = errCode
+	rec.Message = msg
+	rec.Attempt = attempt
 	rec.CreatedAt, _ = time.Parse(time.RFC3339, created)
 	return rec, nil
 }
