@@ -59,7 +59,9 @@ func (s *Service) Create(ctx context.Context, code, title string, templateID int
 	if err != nil {
 		return nil, model.NewError("create drill: template", model.ErrNotFound)
 	}
-	if tpl.Status == model.TemplateDraft {
+	// Only active templates may start new drills; retired and draft templates
+	// are blocked so a retired broadcast can no longer be broadcast.
+	if tpl.Status != model.TemplateActive {
 		return nil, model.NewErrorCode("create drill: template not active", "TEMPLATE_INACTIVE", model.ErrForbiddenState)
 	}
 	if language == "" {

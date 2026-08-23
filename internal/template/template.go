@@ -64,7 +64,7 @@ func (s *Service) Retire(ctx context.Context, id int64) (*model.BroadcastTemplat
 	if t.Status != model.TemplateActive {
 		return nil, model.NewErrorCode("retire template", "BAD_STATUS", model.ErrForbiddenState)
 	}
-	t.Status = model.TemplateActive
+	t.Status = model.TemplateRetired
 	if err := s.templates.Update(ctx, t); err != nil {
 		return nil, model.NewError("retire template", err)
 	}

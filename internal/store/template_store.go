@@ -95,10 +95,10 @@ func (tpl *TemplateStore) List(ctx context.Context, status string) ([]*model.Bro
 }
 
 // Update persists mutable fields of a template and bumps its version when
-// content or language changes.
+// content or language changes. The status (e.g. active vs retired) is written
+// as-is from the caller so Retire can persist retired templates.
 func (tpl *TemplateStore) Update(ctx context.Context, t *model.BroadcastTemplate) error {
 	t.UpdatedAt = time.Now().UTC()
-	t.Status = model.TemplateActive
 	t.Version++
 	_, err := tpl.db.ExecContext(ctx,
 		"UPDATE templates SET name=?, language=?, priority=?, content=?, max_ttl=?, status=?, version=?, updated_at=? WHERE id=?",
