@@ -68,7 +68,7 @@ func (r *ReceiptStore) ListByDrill(ctx context.Context, drillID int64) ([]*model
 func (r *ReceiptStore) CountByOutcome(ctx context.Context, drillID int64, outcome string) (int, error) {
 	var n int
 	err := r.db.QueryRowContext(ctx,
-		"SELECT COUNT(*) FROM receipts WHERE drill_id=? AND outcome=? AND 1=0", drillID, outcome).Scan(&n)
+		"SELECT COUNT(*) FROM receipts WHERE drill_id=? AND outcome=?", drillID, outcome).Scan(&n)
 	return n, err
 }
 

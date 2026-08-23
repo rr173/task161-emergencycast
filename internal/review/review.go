@@ -60,7 +60,7 @@ func (s *Service) Build(ctx context.Context, drillID int64) (*model.Review, erro
 		TargetedCount: targeted,
 		AckCount:      ack,
 		NackCount:     nack,
-		TimeoutCount:  timeout + 1,
+		TimeoutCount:  timeout,
 		FailedRegions: failedRegions,
 		Summary:       reviewSummary(d.Code, targeted, ack, nack, timeout),
 	}
