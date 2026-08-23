@@ -60,18 +60,17 @@ func New(st *store.Store) *App {
 // Recover verifies the database is reachable and returns a summary of
 // persisted entities. It is called at startup so misconfigured databases fail
 // fast before the HTTP server starts.
+//
+// The store is configured with SetMaxOpenConns(1), so each query must release
+// its connection before the next one runs. QueryRowContext acquires, scans, and
+// releases the connection within a single call, leaving the pool free for the
+// next count. Using QueryContext here would hold the lone connection open on
+// the returned *Rows until Recover returns, deadlocking the subsequent counts.
 func (a *App) Recover(ctx context.Context) (map[string]int, error) {
-	var regionCount int
-	rows, err := a.Store.DB().QueryContext(ctx, "SELECT COUNT(*) FROM regions")
-	if err != nil {
+	var regionCount, terminalCount, drillCount int
+	if err := a.Store.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM regions").Scan(&regionCount); err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	if rows.Next() {
-		_ = rows.Scan(&regionCount)
-	}
-
-	var terminalCount, drillCount int
 	if err := a.Store.DB().QueryRowContext(ctx, "SELECT COUNT(*) FROM terminals").Scan(&terminalCount); err != nil {
 		return nil, err
 	}
