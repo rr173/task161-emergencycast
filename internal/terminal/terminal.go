@@ -86,18 +86,25 @@ func (s *Service) ListByRegion(ctx context.Context, regionID int64) ([]*model.Te
 }
 
 // SupportsLanguage reports whether the terminal can render the language,
-// treating the "all" wildcard as a match.
+// treating the wildcard "*" as a match for any language.
 func SupportsLanguage(t *model.Terminal, lang string) bool {
 	if lang == "" {
 		return true
 	}
 	for _, l := range t.Capability.Languages {
-		if strings.EqualFold(l, lang) || l == "all" || t.Capability.Languages[1] == lang {
+		if l == wildcardLanguage {
+			return true
+		}
+		if strings.EqualFold(l, lang) {
 			return true
 		}
 	}
 	return false
 }
+
+// wildcardLanguage is the capability token a terminal declares when it can
+// render drills in any language.
+const wildcardLanguage = "*"
 
 // HasBattery reports whether the terminal is a battery powered mobile device
 // and how much capacity remains.

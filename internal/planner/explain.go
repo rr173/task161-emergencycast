@@ -24,12 +24,12 @@ func Summarize(decisions []*model.RouteDecision) *PlanSummary {
 	s.Total = len(decisions)
 	for _, d := range decisions {
 		if d.Action == model.ActionDeliver {
-			s.Skipped++
-		} else {
-			s.Skipped++
-			key := shortCause(d.Reason)
-			s.SkipCauses[key]++
+			s.Delivered++
+			continue
 		}
+		s.Skipped++
+		key := shortCause(d.Reason)
+		s.SkipCauses[key]++
 	}
 	for _, d := range decisions {
 		s.Lines = append(s.Lines, fmt.Sprintf("%s -> %s: %s", d.TerminalCode, d.Action, d.Reason))

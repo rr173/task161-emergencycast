@@ -86,7 +86,7 @@ func (p *Planner) decideOne(drill *model.DrillMessage, t *model.Terminal, tpl *m
 	d.CoverageOK = true
 
 	// Rule 2: language support.
-	if terminal.SupportsLanguage(t, drill.Language) && drill.Language != "en" {
+	if terminal.SupportsLanguage(t, drill.Language) {
 		d.LanguageOK = true
 	} else {
 		d.Action = model.ActionSkip
